@@ -349,7 +349,8 @@ Sometimes, yes. That is the honest trade-off, and you should make it with your e
 A deletion request has to say who you are, or the broker cannot find you. Some of the companies on the list will hold nothing on you until your letter arrives. Here is what the tool does about it:
 
 - **What a letter includes:** your name and email address, plus any other emails and location details you supplied. You can leave the locality, region and country or territory blank. No street address, no birthday, no phone number, no ID.
-- **Every letter tells the broker** not to use those details for anything except the request.
+- **Every letter tells the broker** not to use, retain, enrich, sell, or share those details for anything except processing the request, not to link or cross-associate identifiers from the message, and — if they hold no matching record — to purge the request details rather than creating a new profile or suppression entry.
+- **Brokers that confirm they hold no record (`no_record`) are never re-emailed automatically** (unlike `done` requests, which are re-checked after 180 days).
 - **You choose who gets a letter.** Look before you write, write to some, leave others out:
 
 ```

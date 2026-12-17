@@ -439,3 +439,18 @@ class RequestTests(FdbCase):
         roster.take(self.state, {request['broker']: {'name': self.state['brokers'][request['broker']]['name'], 'email': '', 'website': 'https://broker1.example.com'}})
         self.assertEqual(self.state['mail'], [])
         self.assertEqual(records.unsent(self.state), [])
+
+    def test_no_record_brokers_are_never_re_emailed_after_again_days(self):
+        self.person('texas')
+        first, second = tracker.prepare(self.state, 2)
+        tracker.mark_sent(self.state, [first['ref'], second['ref']])
+        replies.read_reply(self.state, first['ref'], 'We could not find any records matching your details.')
+        replies.read_reply(self.state, second['ref'], 'Your information has been deleted.')
+        self.assertEqual((first['state'], second['state']), ('no_record', 'done'))
+        # Age both past AGAIN_DAYS: only the broker that previously held data ("done") is contacted again.
+        old = clock.now() - (tracker.AGAIN_DAYS + 1) * clock.DAY
+        first['sent_at'] = old
+        second['sent_at'] = old
+        reprepared = [r['broker'] for r in tracker.prepare(self.state, 999)]
+        self.assertNotIn(first['broker'], reprepared, 'a broker with no_record must not be seeded on a later run')
+        self.assertIn(second['broker'], reprepared, 'a broker that previously held data ("done") is still re-checked after AGAIN_DAYS')
