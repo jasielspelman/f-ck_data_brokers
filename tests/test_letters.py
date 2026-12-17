@@ -698,3 +698,19 @@ class LetterTests(FdbCase):
         self.assertIn('Data protection complaint', laws.REGULATOR['uk_gdpr'][1], 'since the Data (Use and Access) Act the ICO asks for the complaint made to the company')
         for address in ('oipc.ab.ca', 'oipc.bc.ca'):
             self.assertIn(address, laws.REGULATOR['pipeda'][1], 'the provincial Acts apply when the information never left Alberta or British Columbia')
+
+    def test_anti_seeding_wording_forbids_linking_and_tells_absent_brokers_to_purge(self):
+        request = self.sent_request('texas')
+        for words in ('do not create a new profile, suppression entry, or persistent record',
+                      'purge the details in this message once your reply is sent',
+                      'do not link or cross-associate any identifier in this message'):
+            self.assertIn(words, request['body'])
+        broker = self.state['brokers'][request['broker']]
+        profile = person.need_profile(self.state)
+        _, reminder = templates.reminder_letter(profile, broker, request['law'], request)
+        self.assertIn('purge those details rather than adding them to any database or suppression list', reminder)
+        _, notice = templates.final_notice(profile, broker, request['law'], request)
+        self.assertIn('purge those details rather than adding them to any database or suppression list', notice)
+        form = templates.form_text(profile, request['law'], request['ref'])
+        self.assertIn('do not create a profile or suppression record', form)
+        self.assertIn('link identifiers provided here', form)

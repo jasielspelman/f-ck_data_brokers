@@ -10,8 +10,9 @@ def prepare(state, limit=20, match='', forms=False, everything=False):
     """Write first letters for brokers that have an email address and no request yet. `match` keeps it to
     brokers whose name contains that text. With `forms`, it is the brokers with no email address instead."""
     profile, law = person.need_profile(state), person.law_of(state)
-    # A broker that said "done" or "nothing here" is asked again after AGAIN_DAYS: they buy the same data again. No law sets the number.
-    asked = {r['broker'] for r in state['requests'].values() if forms or r['state'] not in ('done', 'no_record') or r['sent_at'] > clock.now() - AGAIN_DAYS * clock.DAY}
+    # A broker that said "done" is asked again after AGAIN_DAYS: they buy the same data again. No law sets the number.
+    # A broker that said "no_record" is never re-contacted automatically, so we do not seed brokers that do not hold your data.
+    asked = {r['broker'] for r in state['requests'].values() if forms or r['state'] != 'done' or r['sent_at'] > clock.now() - AGAIN_DAYS * clock.DAY}
     asked |= {state['brokers'][key].get('same_as') for key in asked if key in state['brokers']} - {None}  # a letter to one copy of a company asks the company
     skipped, want, made = set(state.get('skip', [])), str(match or '').strip().lower(), []
     for key, broker in sorted(state['brokers'].items(), key=lambda item: item[1]['name'].lower()):

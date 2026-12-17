@@ -13,7 +13,12 @@ def where(profile):
     return ', '.join(profile[key] for key in ('city', 'region', 'country') if profile.get(key))
 
 
-BROKER_ASK = 'This request covers all records you hold about me, not just a single listing. Please locate only records matching me and the details below; do not affect people who share my name. Delete matching personal information, opt me out of its sale or sharing, and keep only the minimum suppression record needed to prevent re-listing. If you hold no matching record, please confirm that.'
+BROKER_ASK = (
+    'This request covers all records you hold about me, not just a single listing. '
+    'Please locate only records matching me and the details below; do not affect people who share my name. '
+    'If you hold matching records, delete all matching personal information, opt me out of its sale or sharing, and retain only the minimum suppression record strictly necessary to prevent re-listing. '
+    'If you hold no matching record, please confirm that and do not create a new profile, suppression entry, or persistent record from this request; purge the details in this message once your reply is sent.'
+)
 # A platform is not a broker: you probably hold an account there. By default the letter leaves the account alone.
 APP_KEEP = 'I am limiting this request. I hold or may hold an account with you, and I am not asking you to close it or to delete what I keep in it. Please apply the request above to the personal information you hold about me outside that account, such as information obtained from other companies, from other websites and apps, or from other people, and to any sale, sharing or use of my personal information for targeted advertising. If you hold nothing of that kind, please confirm that.'
 APP_ALL = 'This request covers everything: any account registered to the email address below, everything in it, and any other personal information you hold about me. I understand that this closes the account and cannot be undone. If you need me to confirm it from inside the account, tell me how.'
@@ -28,7 +33,7 @@ def first_letter(profile, broker, law, ref, everything=None):
         BROKER_ASK if everything is None else APP_ALL if everything else APP_KEEP,
         'Details, provided only so that you can locate my records:\n' + '\n'.join(details(profile)),
         *filter(None, [person.reply_only_note(profile)]),
-        'Please reply to this address with confirmation of the action taken and the date it was completed, or the specific reason any part of this request is declined. Please do not use these details for any purpose other than processing this request.',
+        'Please reply to this address with confirmation of the action taken and the date it was completed, or the specific reason any part of this request is declined. Please do not use, retain, enrich, sell, or share the details in this message for any purpose other than processing this request, and do not link or cross-associate any identifier in this message (including my name, email addresses, sending address, or location) with each other or with any unrelated record.',
         'Reference ' + ref + '.',
         profile['name'],
     ])
@@ -39,7 +44,7 @@ def reminder_letter(profile, broker, law, request):
     return 'Re: ' + request['subject'], '\n\n'.join([
         'To the privacy contact at ' + broker['name'] + ',',
         'I sent you a privacy request on ' + clock.day(request['sent_at']) + ' (reference ' + request['ref'] + '). That was ' + str(max(1, (clock.now() - request['sent_at']) // clock.DAY)) + ' days ago' + (' and I have no answer.' if request['state'] == 'sent' else ', and you have not confirmed that it was carried out.'),
-        'Please act on it now and confirm the action taken and the date, or state the specific reason any part is declined. If you hold no record matching the details in that request, a reply saying so settles it.',
+        'Please act on it now and confirm the action taken and the date, or state the specific reason any part is declined. If you hold no record matching the details in that request, a reply saying so settles it; please purge those details rather than adding them to any database or suppression list.',
         profile['name'],
     ])
 
@@ -85,7 +90,7 @@ def final_notice(profile, broker, law, request):
         'This concerns my privacy request ' + request['ref'] + ' of ' + clock.day(request['sent_at']) + '. You have declined it again.',
         'I would like to settle this with you directly. Please act on the request, or reply with a way to verify it that I can complete by email, by ' + deadline + '.',
         'If the request is still refused after that date, I will file a complaint about this refusal with ' + regulator + ' and will include this request and your replies.',
-        'If you hold no record matching the details I provided, a reply saying so settles this request.',
+        'If you hold no record matching the details I provided, a reply saying so settles this request; please purge those details rather than adding them to any database or suppression list.',
         profile['name'],
     ])
 
@@ -99,7 +104,11 @@ def form_text(profile, law, ref, key=''):
         return ('Use the section “Registerutdrag och DM-spärr” for marketing suppression. '
                 'The operator asks for Swedish identity details. Review its contact options yourself '
                 'and keep your personal identity number out of this tool.')
-    return laws.request_text(law) + ' Please locate only records matching me; do not affect people who share my name. Reference ' + ref + '. ' + profile['name']
+    return (laws.request_text(law)
+            + ' Please locate only records matching me; do not affect people who share my name. '
+            'If you hold no matching record, do not create a profile or suppression record from this submission and purge these details after confirming. '
+            'Do not use these details for any other purpose or link identifiers provided here. '
+            'Reference ' + ref + '. ' + profile['name'])
 
 
 ID_WALL = 'Your web form will not accept this request without a government identity document, which I do not agree to provide. This letter is my request, made in writing to the address you publish for privacy matters.'
